@@ -94,7 +94,7 @@ def dashboard():
     )
 
 
-# ✅ LIVE METRICS API (for charts)
+# ---------------- METRICS ----------------
 @app.route('/metrics')
 def metrics():
     return jsonify({
@@ -104,16 +104,18 @@ def metrics():
     })
 
 
-# Deploy (ADMIN ONLY)
-@app.route('/deploy')
-def deploy():
+# ---------------- DEPLOY ROUTES ----------------
+
+# Deploy Nginx
+@app.route('/deploy-nginx', methods=['POST'])
+def deploy_nginx():
     if session.get('role') != 'admin':
         return "Access Denied ❌"
 
-    # Run Docker container
+    # Run Nginx container
     os.system("docker run -d -p 8080:80 nginx")
 
-    # Save deployment info
+    # Save deployment
     conn = sqlite3.connect("database.db")
     c = conn.cursor()
     c.execute("INSERT INTO deployments (app_name, status, time) VALUES (?, ?, ?)",
@@ -124,7 +126,27 @@ def deploy():
     return redirect('/dashboard')
 
 
-# Logout
+# Deploy Student App (NEW)
+@app.route('/deploy-student', methods=['POST'])
+def deploy_student():
+    if session.get('role') != 'admin':
+        return "Access Denied ❌"
+
+    # Run Student App container
+    os.system("docker run -d -p 8001:5000 ritesh881/student-portal")
+
+    # Save deployment
+    conn = sqlite3.connect("database.db")
+    c = conn.cursor()
+    c.execute("INSERT INTO deployments (app_name, status, time) VALUES (?, ?, ?)",
+              ("Student App", "Running", datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+    conn.commit()
+    conn.close()
+
+    return redirect('/dashboard')
+
+
+# ---------------- LOGOUT ----------------
 @app.route('/logout')
 def logout():
     session.clear()
